@@ -1,0 +1,3 @@
+src/mml-svg.js linguist-vendored
+src/jszip.min.js linguist-vendored
+*.png binary

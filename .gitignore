@@ -1,0 +1,16 @@
+# Build output
+/build/
+/dist/
+/*.app/
+/*.html
+
+# Local samples, experiments and personal documents
+/.test/
+*.docx
+*.rtf
+/*.png
+
+# Tooling
+.DS_Store
+.venv*/
+__pycache__/
