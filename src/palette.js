@@ -9,6 +9,14 @@ const PALETTE=[
   ['<i>x</i>²','^{2}','上标',s=>s+'^{2}'],
   ['<i>x</i>ᵢ','_{i}','下标',s=>s+'_{i}'],
   ['∑','\\sum_{i=1}^{n}{x_i}','求和',wrapWith('\\sum_{i=1}^{n}{','}')],
+  ['∏','\\prod_{i=1}^{n}{x_i}','连乘',wrapWith('\\prod_{i=1}^{n}{','}')],
+  ['∫','\\int_{a}^{b}{f(x)\\,\\mathrm{d}x}','定积分',wrapWith('\\int_{a}^{b}{','\\,\\mathrm{d}x}')],
+  ['∬','\\iint_{D}{f(x,y)\\,\\mathrm{d}x\\,\\mathrm{d}y}','二重积分',wrapWith('\\iint_{D}{','\\,\\mathrm{d}x\\,\\mathrm{d}y}')],
+  ['∮','\\oint_{C}{f\\,\\mathrm{d}s}','曲线积分',wrapWith('\\oint_{C}{','\\,\\mathrm{d}s}')],
+  ['(⋮)','\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}','圆括号矩阵',wrapWith('\\begin{pmatrix} ',' & b \\\\ c & d \\end{pmatrix}')],
+  ['[⋮]','\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}','方括号矩阵',wrapWith('\\begin{bmatrix} ',' & b \\\\ c & d \\end{bmatrix}')],
+  ['|⋮|','\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix}','行列式',wrapWith('\\begin{vmatrix} ',' & b \\\\ c & d \\end{vmatrix}')],
+  ['{⋮','\\begin{cases} x, & x \\ge 0 \\\\ -x, & x < 0 \\end{cases}','分段函数',wrapWith('\\begin{cases} ',', & x \\ge 0 \\\\ -x, & x < 0 \\end{cases}')],
   ['( )','\\left( x \\right)','圆括号',wrapWith('\\left( ',' \\right)')],
   ['[ ]','\\left[ x \\right]','方括号',wrapWith('\\left[ ',' \\right]')],
   ['{ }','\\left\\{ x \\right\\}','花括号',wrapWith('\\left\\{ ',' \\right\\}')],
@@ -18,7 +26,7 @@ const PALETTE=[
  ]],
  ['希腊字母',Object.entries({alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',zeta:'ζ',eta:'η',theta:'θ',kappa:'κ',lambda:'λ',mu:'μ',nu:'ν',xi:'ξ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',phi:'φ',chi:'χ',psi:'ψ',omega:'ω',Gamma:'Γ',Delta:'Δ',Theta:'Θ',Lambda:'Λ',Pi:'Π',Sigma:'Σ',Phi:'Φ',Psi:'Ψ',Omega:'Ω'})
   .map(([k,v])=>['<i>'+v+'</i>','\\'+k+' ',k])],
- ['运算与关系',Object.entries({times:'×',div:'÷',cdot:'⋅',pm:'±',neq:'≠',approx:'≈',equiv:'≡',le:'≤',ge:'≥',propto:'∝',in:'∈',notin:'∉',subset:'⊂',subseteq:'⊆',cup:'∪',cap:'∩',emptyset:'∅',forall:'∀',exists:'∃',to:'→',Rightarrow:'⇒',leftrightarrow:'↔',infty:'∞',partial:'∂',nabla:'∇',ell:'ℓ'})
+ ['运算与关系',Object.entries({times:'×',div:'÷',cdot:'⋅',pm:'±',neq:'≠',approx:'≈',equiv:'≡',le:'≤',ge:'≥',propto:'∝',in:'∈',notin:'∉',subset:'⊂',subseteq:'⊆',cup:'∪',cap:'∩',emptyset:'∅',forall:'∀',exists:'∃',to:'→',Rightarrow:'⇒',leftrightarrow:'↔',infty:'∞',cdots:'⋯',vdots:'⋮',ddots:'⋱',partial:'∂',nabla:'∇',ell:'ℓ'})
   .map(([k,v])=>[v,'\\'+k+' ',k])],
  ['字体',[
   ['<span style="font-family:\'Snell Roundhand\',\'Apple Chancery\',cursive">L</span>','\\mathcal{L}','花体',wrapWith('\\mathcal{','}')],

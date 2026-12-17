@@ -33,7 +33,9 @@ function encodeMTEF(tree){
    if(/[0-9]/.test(c))return char(8,u)
    if(greekMap.has(c))return char(u>=0x391&&u<=0x3a9?5:4,u,greekMap.get(c))
    if(c in symbolPos)return char(6,u,symbolPos[c])
-   if(c==='ℓ'||c==='ℝ'||c==='≜')return char(11,u,{'ℓ':108,'ℝ':161,'≜':64}[c])
+   // MT Extra positions; the ellipses match what MathType writes for \ldots and friends.
+   const extra={'ℓ':108,'ℝ':161,'≜':64,'…':75,'⋯':76,'⋮':77,'⋱':79}
+   if(c in extra)return char(11,u,extra[c])
    if('()[]{},./:;|!?'.includes(c))return char(2,u)
    check('∂∇∫∏∝∩∪∉⊂⊆∀∃∅∧∨≤≡⇔⇒↔←↑↓√ℂℕℤℚℙℍ∗·%*'.includes(c),'暂不支持回写字符 '+c)
    return char(6,u)
@@ -55,17 +57,33 @@ function encodeMTEF(tree){
      template(11);slot(x);slot(y)
    }else if(k==='sqrt'){
      template(10);slot(x);slot(null)
-   }else if(k==='sum'){
-     template(16,64+(l?16:0)+(h?32:0))
+   }else if(k==='sum'||k==='prod'){
+     // Limit bits: 0x10 lower, 0x20 upper, 0x40 summation-style positions.
+     template(k==='sum'?16:17,64+(l?16:0)+(h?32:0))
      slot(x);emit(Math.min(size+1,12));slot(l,1);slot(h,1)
-     emit(level?14:13);char(6,0x2211,229)
+     emit(level?14:13);k==='sum'?char(6,0x2211,229):char(6,0x220f,213)
+   }else if(k==='int'){
+     // Integral template as MathType writes it: low bits count the signs, 4 adds a contour loop.
+     const [count,loop]={int:[1,0],iint:[2,0],iiint:[3,0],oint:[1,4]}[n.op]
+     template(15,count+loop+(l?16:0)+(h?32:0))
+     slot(x);emit(Math.min(size+1,12));slot(l,1);slot(h,1)
+     emit(level?14:13)
+     if(loop)char(11,0xee11,209)
+     for(let j=0;j<count;j++)char(6,0x222b,242)
+   }else if(k==='mat'){
+     // MATRIX record: cells centred (left for cases), baseline-centred rows, no partition lines, one line per cell.
+     const rows=n.rows.length,cols=n.rows[0].length
+     emit(5,0,1,n.left?1:2,1,rows,cols,...new Array(Math.floor((rows+4)/4)+Math.floor((cols+4)/4)).fill(0))
+     for(const r of n.rows)for(const c of r)slot(c)
    }else if(k==='hat'||k==='tilde'){
      template(k==='hat'?33:32);slot(x);char(22,k==='hat'?0x302:0x303)
    }else if(k==='d'){
-     const type=['⟨⟩','()','{}','[]','||','‖‖'].indexOf(n.a+n.b)
-     check(type>=0,'回写需要成对的定界符')
-     template(type,3);slot(x)
-     char(22,type===5?0xec09:n.a.charCodeAt(0));char(22,type===5?0xec0a:n.b.charCodeAt(0))
+     const type=n.a?['⟨','(','{','[','|','‖'].indexOf(n.a):['⟩',')','}',']','|','‖'].indexOf(n.b)
+     check(type>=0&&(!n.a||!n.b||['⟩',')','}',']','|','‖'][type]===n.b),'回写需要成对的定界符')
+     if(casesBlock(n))n.x.a[0].left=true
+     template(type,(n.a?1:0)+(n.b?2:0));slot(x)
+     if(n.a)char(22,type===5?0xec09:n.a.charCodeAt(0))
+     if(n.b)char(22,type===5?0xec0a:n.b.charCodeAt(0))
    }else throw Error('未支持的公式结构')
    emit(0,size)
  }

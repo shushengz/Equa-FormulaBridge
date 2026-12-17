@@ -48,11 +48,14 @@ function texInput(s){
  if(v.startsWith('$$')&&v.endsWith('$$'))v=v.slice(2,-2)
  else if(v.startsWith('$')&&v.endsWith('$'))v=v.slice(1,-1)
  else if((v.startsWith('\\(')&&v.endsWith('\\)'))||(v.startsWith('\\[')&&v.endsWith('\\]')))v=v.slice(2,-2)
- return v.replace(/[\r\n\t]+/g,' ').replace(/\\(?:displaystyle|textstyle|limits|nolimits)\b/g,'')
-   .replace(/\\[dt]frac\b/g,'\\frac').replace(/\\(?:lVert|rVert|Vert)\b|\\\|/g,'‖')
-   .replace(/\\(?:lvert|rvert|vert)\b/g,'|').replace(/\\(?:quad|qquad|;|:| )/g,'\\,').replace(/\\!/g,'')
+ // Each command is matched with \\ as an alternative, so a row break is never read as \ plus the next character.
+ const command={'\\displaystyle':'','\\textstyle':'','\\limits':'','\\nolimits':'','\\dfrac':'\\frac','\\tfrac':'\\frac',
+   '\\lVert':'‖','\\rVert':'‖','\\Vert':'‖','\\|':'‖','\\lvert':'|','\\rvert':'|','\\vert':'|',
+   '\\quad':'\\,','\\qquad':'\\,','\;':'\\,','\\:':'\\,','\\ ':'\\,','\\!':'','\\widehat':'\\hat','\\widetilde':'\\tilde','\\hline':''}
+ return v.replace(/[\r\n\t]+/g,' ')
+   .replace(/\\\\(?:\s*\[[^\]]*\])?|\\[a-zA-Z]+|\\./g,m=>m.startsWith('\\\\')?'\\\\':command[m]??m)
    .replace(/\\(?:operatorname|text)\{([A-Za-z]+)\}/g,'\\mathrm{$1}')
-   .replace(/\\widehat\b/g,'\\hat').replace(/\\widetilde\b/g,'\\tilde').trim()
+   .replace(/\\begin\{array\}\{[lcr]+\}/g,'\\begin{matrix}').replace(/\\end\{array\}/g,'\\end{matrix}').trim()
 }
 // Build the clipboard payload for one formula. Previews are always drawn as
 // a high-resolution anti-aliased bitmap inside WMF, with a vector fallback.

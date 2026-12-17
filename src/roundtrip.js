@@ -6,7 +6,8 @@ function verifyMTEF(tree,mt){
    if(!n)return ''
    if(n.k==='row')return n.a.map(canon).join('')
    if(n.k==='r')return n.style&&n.style!=='mathrm'?glyphs(n.style,n.t):n.t
-   return JSON.stringify([n.k,n.k==='d'?n.a+n.b:'',canon(n.x),canon(n.y),canon(n.l),canon(n.h)])
+   if(n.k==='mat')return JSON.stringify(['mat',n.rows.map(r=>r.map(canon))])
+   return JSON.stringify([n.k,n.k==='d'?n.a+n.b:n.k==='int'?n.op:'',canon(n.x),canon(n.y),canon(n.l),canon(n.h)])
  }
  check(canon(tree)===canon(back),'回读校验未通过，无法无损表示该结构')
 }

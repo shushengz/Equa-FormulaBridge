@@ -40,18 +40,18 @@
 3. 第一次打开时，在「应用程序」中**按住 Control 点按「易式」→ 打开**。
 
 > [!IMPORTANT]
-> 需要 Apple 芯片的 Mac 和 macOS 13 或更高版本。应用使用 ad hoc 签名、未经 Apple 公证，所以首次打开需要第 3 步。
+> 需要 Apple 芯片的 Mac 和 macOS 13 或更高版本。
 
 ## 功能
 
-| | |
-|---|---|
+|              |                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
 | **单个公式** | 在 WPS / Word 中复制一个 MathType 公式，粘到易式里用 LaTeX 修改，再粘回去；也可以直接输入 LaTeX 新建 |
-| **历史公式** | 复制过的公式自动记在左侧，按日期分组，可搜索、单条删除、一键清除 |
-| **符号面板** | 结构、希腊字母、运算与关系、字体四组按钮；先选中文字再点「分式」「根号」会自动包裹 |
-| **整篇文档** | 打开 .docx，逐条查看和修改正文中的 MathType 与 Word 公式，导出为全 MathType 或全 Word 公式的副本 |
-| **命令行** | `equa docx` 把正文里的 `$…$` LaTeX 和 Word 公式一次转成 MathType，适合交给 AI 调用 |
-| **高清预览** | 粘贴后的公式统一使用高清抗锯齿预览，WPS 中缩放也清晰；支持浅色和深色模式 |
+| **历史公式** | 复制过的公式自动记在左侧，按日期分组，可搜索、单条删除、一键清除                                     |
+| **符号面板** | 结构、希腊字母、运算与关系、字体四组按钮；先选中文字再点「分式」「根号」会自动包裹                   |
+| **整篇文档** | 打开 .docx，逐条查看和修改正文中的 MathType 与 Word 公式，导出为全 MathType 或全 Word 公式的副本     |
+| **命令行**   | `equa docx` 把正文里的 `$…$` LaTeX 和 Word 公式一次转成 MathType，适合交给 AI 调用                   |
+| **高清预览** | 粘贴后的公式统一使用高清抗锯齿预览，WPS 中缩放也清晰；支持浅色和深色模式                             |
 
 ## 快速上手
 
@@ -83,12 +83,12 @@ equa docx 审稿回复草稿.docx -o 审稿回复.docx
 
 正文中的 LaTeX 和已有的 Word 公式都会变成可编辑的 MathType 对象。输出只有一行，写错的公式保留为文字并逐条报告，适合 AI 读取。
 
-| 命令 | 作用 |
-|---|---|
-| `equa docx <输入> [-o 输出] [-f]` | 转换 .docx 中的 LaTeX 与 Word 公式 |
-| `equa check '<LaTeX>' …` | 只校验，不写文件；`-` 表示从标准输入逐行读取 |
-| `equa copy '<LaTeX>' [--word]` | 把一个公式放到剪贴板，默认供 WPS 粘贴 |
-| `equa rtf '<LaTeX>' [-o 文件]` | 输出单个公式的 RTF |
+| 命令                              | 作用                                         |
+| --------------------------------- | -------------------------------------------- |
+| `equa docx <输入> [-o 输出] [-f]` | 转换 .docx 中的 LaTeX 与 Word 公式           |
+| `equa check '<LaTeX>' …`          | 只校验，不写文件；`-` 表示从标准输入逐行读取 |
+| `equa copy '<LaTeX>' [--word]`    | 把一个公式放到剪贴板，默认供 WPS 粘贴        |
+| `equa rtf '<LaTeX>' [-o 文件]`    | 输出单个公式的 RTF                           |
 
 退出码：`0` 全部成功，`2` 已写出但有公式未转换，`1` 失败。默认不覆盖已有文件，覆盖请加 `-f`。
 
@@ -98,25 +98,8 @@ equa docx 审稿回复草稿.docx -o 审稿回复.docx
 
 ## 支持范围
 
-- **LaTeX**：上下标、`\frac`、`\sqrt`、`\hat`、`\tilde`、`\sum_{i=1}^{n}{…}`、`\left…\right`、`\mathcal` `\mathbf` `\mathbb` `\mathrm`、希腊字母、常用运算与关系符号、函数名；
+- **LaTeX**：上下标、`\frac`、`\sqrt`、`\hat`、`\tilde`、`\sum` `\prod`、`\int` `\iint` `\iiint` `\oint`、`\left…\right`（可单侧，如 `\left.…\right|`）、
+  矩阵 `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix`、分段函数 `cases`（也接受 `\left\{\begin{array}{ll}…\end{array}\right.`）、`\mathcal` `\mathbf` `\mathbb` `\mathrm`、希腊字母、常用运算与关系符号、函数名；
 - **文档**：正文中的 MathType（`Equation.DSMT4` / `Equation.3`）与 Word 原生公式（OMML）；
 - **已验证**：Mac WPS 12.1 的复制、粘贴、保存、重开再编辑往返。
 
-> [!WARNING]
-> 矩阵、分段函数、积分等模板暂不支持，遇到时会明确报错，不会生成坏公式。
-> 页眉、页脚、脚注中的公式和 WPS 旧版公式编辑器的对象暂不处理。Mac Word 与 Windows MathType 双击编辑尚未实机验证，欢迎在 [Issues](../../issues) 反馈。
-
-## 开发
-
-```bash
-./build.sh          # 生成 build/Equa.app 与浏览器版 build/Equa.html
-open build/Equa.app
-```
-
-只需 Xcode Command Line Tools。打包 DMG、代码结构和回归测试见 [DEVELOPING.md](DEVELOPING.md)。
-
-## 许可
-
-[MIT](LICENSE)。内含 [MathJax](src/MathJax-LICENSE.txt) 3.2.2（Apache 2.0）与 [JSZip](src/JSZip-LICENSE.md) 3.10.1（MIT）。
-
-MathType 是 WIRIS 的商标；本项目与 WIRIS、金山 WPS、Microsoft 均无关联。
