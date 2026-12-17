@@ -23,6 +23,18 @@ enum Clipboard {
         p.clearContents()
         return p.writeObjects([item]) && p.data(forType:flavor)==data
     }
+    /// RTF copied back from WPS can be many megabytes, almost all of it preview
+    /// pictures, while the formula itself is a few kilobytes in {\*\objdata …}.
+    /// Keep just that group so a large preview never blocks reading the formula.
+    /// Returns nil when the RTF holds no object or more than one.
+    static func objectOnly(_ rtf:Data)->String?{
+        let marker=Data("\\objdata".utf8)
+        guard let first=rtf.range(of:marker) else {return nil}
+        if rtf.range(of:marker,in:first.upperBound..<rtf.endIndex) != nil {return nil}
+        // The hex payload has no braces, so the object ends at the next "}".
+        guard let end=rtf[first.upperBound...].firstIndex(of:UInt8(ascii:"}")) else {return nil}
+        return "{\\rtf1{\\*"+String(decoding:rtf[first.lowerBound..<end],as:UTF8.self)+"}}"
+    }
     static func valid(rtf:String,mt:Data)->Bool{
         rtf.hasPrefix("{\\rtf1") && rtf.contains("\\objclass Equation.DSMT4") && rtf.utf8.count<8000000 && mt.first==5
     }
@@ -39,8 +51,7 @@ enum Clipboard {
     func readFormula(force:Bool){
         let p=NSPasteboard.general
         let types=p.types ?? []
-        let limit=8*1024*1024
-        func binary(_ t:NSPasteboard.PasteboardType)->Data?{
+        func binary(_ t:NSPasteboard.PasteboardType,limit:Int=8*1024*1024)->Data?{
             guard types.contains(t),let b=p.data(forType:t),!b.isEmpty,b.count<=limit else{return nil}
             return b
         }
@@ -48,11 +59,16 @@ enum Clipboard {
             if let b=binary(t){sendToEditor("mtef",b.base64EncodedString());return}
         }
         for type in Clipboard.rtfTypes + types.filter({ $0.rawValue.lowercased().contains("rich text format") }){
-            if let b=binary(type){
+            // WPS adds its own large previews when it copies a formula, so allow big RTF here.
+            guard let b=binary(type,limit:128*1024*1024) else {continue}
+            if let object=Clipboard.objectOnly(b) {sendToEditor("rtf",object);return}
+            if b.range(of:Data("\\objdata".utf8)) != nil {
+                sendToEditor("error","一次只能处理一个公式，请单独选中公式再复制。");return
+            }
+            // Without objdata the formula may survive only inside the WMF preview.
+            if b.count<=32*1024*1024 {
                 let s=String(decoding:b,as:UTF8.self)
-                if s.contains("\\objdata") || s.localizedCaseInsensitiveContains("417070734d464343") {
-                    sendToEditor("rtf",s);return
-                }
+                if s.localizedCaseInsensitiveContains("417070734d464343") {sendToEditor("rtf",s);return}
             }
         }
         for type in types {

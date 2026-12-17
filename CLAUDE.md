@@ -29,7 +29,7 @@ config → mml-svg → jszip.min → mtef → math → doc → encode
 |---|---|
 | JS → Swift | `window.webkit.messageHandlers.bridge.postMessage`。动作有 `dirty`、`paste`、`latex`、`equation`、`save`、`history`（整份历史 JSON，Swift 原子写入 `~/Library/Application Support/Equa/history.json`）。`equation` 传 `target`、RTF 字符串 `rtf`、Base64 字符串 `mt`。 |
 | Swift → JS | `window.handleClipboard(kind, text)` 处理 `rtf`、`ole`、`wmf`、`mtef`、文本与操作反馈。文档写盘后调用 `window.saved(ok, msg)`。页面加载完成后 Swift 调用 `window.loadHistory(json)`。菜单通过 `menuOpen()`、`menuSave()`、`toggleSide()` 和 `handleClipboard` 的 `copy`、`tex`、`new` 操作页面。WKWebView 使用非持久数据存储，页面内的 localStorage 在应用中不会保留，只用于浏览器版。 |
-| WPS | 发布 `com.trolltech.anymime.text--rtf` 和私有 `io.github.equa.mtef5`（仍可读取旧版的 `local.formulabridge.mtef5`）。写入逻辑在 `Clipboard.writeEquation`，应用和命令行共用。之前同时发布标准 RTF 时，WPS 曾优先粘贴空文本。修改类型组合前后都要在 WPS 实测。 |
+| WPS | 发布 `com.trolltech.anymime.text--rtf` 和私有 `io.github.equa.mtef5`（仍可读取旧版的 `local.formulabridge.mtef5`）。写入逻辑在 `Clipboard.writeEquation`，应用和命令行共用。WPS 再次复制公式时会附加自己的大幅预览图，RTF 可超过 8 MB（实测 8.5 MB，其中公式数据仅 7 KB），所以读取时由 `Clipboard.objectOnly` 只截取 `{\*\objdata …}` 交给页面。之前同时发布标准 RTF 时，WPS 曾优先粘贴空文本。修改类型组合前后都要在 WPS 实测。 |
 | Word | 发布系统 `.rtf` 和同一私有类型。 |
 
 `formulaPayload(source, quality='hd')` 一律输出高清抗锯齿预览，`vector` 只留给回归测试比较。整篇文档导出 `exportMathType` 也用 `vectorPreview(tree, mt, 12, true)`。应用内部互相复制会优先读私有 MTEF，所以应用内回读不能替代 WPS 往返测试。
