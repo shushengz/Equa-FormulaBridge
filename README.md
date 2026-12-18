@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.1-D97757?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.2-D97757?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/macOS-13%2B%20·%20Apple%20芯片-1F1E1D?style=flat-square&logo=apple" alt="platform">
   <img src="https://img.shields.io/badge/MathType-Equation.DSMT4-B95A35?style=flat-square" alt="format">
   <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license">

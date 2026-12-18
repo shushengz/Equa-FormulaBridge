@@ -79,10 +79,11 @@ LaTeX
   ```bash
   E=build/Equa.app/Contents/MacOS/Equa
   $E check '\frac{a}{b}' '\frac{1}'            # 第二条应报错，退出码 1
-python3 tests/compatibility.py
+  python3 tests/compatibility.py
   printf '<p>Loss $\\alpha+\\beta$ and $5.</p>' > t.html
   textutil -convert docx t.html -output t.docx
   $E docx t.docx -o t-mt.docx -f              # 应报告 LaTeX 1 处
   ```
 
+- **分段函数**。兼容性测试会检查五行和九行分段函数的高清与矢量 WMF，确认大括号连续、尖端无多余笔画。修改定界符渲染时还要检查含分式的两行分段函数。
 - **实机往返**：新建 `M+1` → 复制到 WPS → 保存并重开 → 复制回易式改成 `M+2` → 粘回。发布前务必手动走一遍。

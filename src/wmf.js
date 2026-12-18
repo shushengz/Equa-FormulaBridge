@@ -30,6 +30,31 @@ function outlines(d){
  }
  return paths.filter(a=>a.length>=3)
 }
+function transformParts(parts,m){
+ return parts.map(a=>a.map(([x,y])=>[x*m.a+y*m.c+m.e,x*m.b+y*m.d+m.f]))
+}
+// MathJax places stretched delimiter pieces in nested SVG viewports.
+// Clip WMF polygons in viewBox coordinates before placing each piece.
+// Intersect each contour with the four edges (Sutherland-Hodgman).
+function clipParts(parts,{x,y,width,height}){
+ for(const [axis,edge,sign] of [[0,x,1],[0,x+width,-1],[1,y,1],[1,y+height,-1]]){
+   parts=parts.map(points=>{
+     const out=[]
+     let a=points[points.length-1],inside=(a[axis]-edge)*sign>=0
+     for(const b of points){
+       const next=(b[axis]-edge)*sign>=0
+       if(next!==inside){
+         const t=(edge-a[axis])/(b[axis]-a[axis])
+         out.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])])
+       }
+       if(next)out.push(b)
+       a=b;inside=next
+     }
+     return out
+   }).filter(points=>points.length>=3)
+ }
+ return parts
+}
 // Rasterize the actual curves before WPS has a chance to quantize WMF vertices.
 // Both previews use the same point dimensions, padding and baseline.
 function smoothPreview(shapes,left,top,width,height,em){
@@ -43,9 +68,16 @@ function smoothPreview(shapes,left,top,width,height,em){
    check(ctx&&out,'无法生成高清预览，请切换为矢量。')
    const sx=hi.width*em/(1000*width),sy=hi.height*em/(1000*height)
    ctx.setTransform(sx,0,0,sy,-left*sx,-top*sy)
-   for(const {el,m} of shapes){
+   for(const {el,m,clips} of shapes){
      ctx.save()
      ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f)
+     // Enter viewports from the outside in, retaining the original curves.
+     for(const {box,inner} of clips){
+       ctx.beginPath()
+       ctx.rect(box.x,box.y,box.width,box.height)
+       ctx.clip()
+       ctx.transform(inner.a,inner.b,inner.c,inner.d,inner.e,inner.f)
+     }
      if(el.localName==='path')ctx.fill(new Path2D(el.getAttribute('d')))
      else ctx.fillRect(...['x','y','width','height'].map(k=>Number(el.getAttribute(k))||0))
      ctx.restore()
@@ -90,14 +122,27 @@ function vectorPreview(tree,mt,pt=12,smooth=false){
  for(const el of svg.querySelectorAll('path,rect')){
    const f=k=>Number(el.getAttribute(k))||0
    const x=f('x'),y=f('y'),X=x+f('width'),Y=y+f('height')
-   const parts=el.localName==='path'?outlines(el.getAttribute('d')):[[[x,y],[X,y],[X,Y],[x,Y]]]
+   let parts=el.localName==='path'?outlines(el.getAttribute('d')):[[[x,y],[X,y],[X,Y],[x,Y]]]
+   const clips=[]
    let m=new DOMMatrix()
    for(let e=el;e!==svg;e=e.parentElement){
+     if(e.localName==='svg'){
+       // MathJax uses unitless viewports with the default xMidYMid meet.
+       // The viewport offset and viewBox are not part of SVG.transform.
+       const box=e.viewBox.baseVal,w=Number(e.getAttribute('width')),h=Number(e.getAttribute('height'))
+       check(box.width>0&&box.height>0&&w>0&&h>0,'公式定界符的绘制区域无效')
+       const scale=Math.min(w/box.width,h/box.height)
+       const dx=Number(e.getAttribute('x'))+(w-box.width*scale)/2
+       const dy=Number(e.getAttribute('y'))+(h-box.height*scale)/2
+       parts=clipParts(transformParts(parts,m),box)
+       if(smooth)clips.unshift({box,inner:m})
+       m=new DOMMatrix().translate(dx,dy).scale(scale).translate(-box.x,-box.y)
+     }
      const t=e.transform.baseVal.consolidate()
      if(t)m=new DOMMatrix([t.matrix.a,t.matrix.b,t.matrix.c,t.matrix.d,t.matrix.e,t.matrix.f]).multiply(m)
    }
-   if(smooth)shapes.push({el,m})
-   if(parts.length)paths.push(parts.map(a=>a.map(([x,y])=>[x*m.a+y*m.c+m.e,x*m.b+y*m.d+m.f])))
+   if(smooth)shapes.push({el,m,clips})
+   if(parts.length)paths.push(transformParts(parts,m))
  }
  check(paths.length,'预览为空')
  let l=0,t=0,r=0,b=0
