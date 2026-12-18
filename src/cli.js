@@ -5,7 +5,7 @@
 
 // Inline $…$ follows the pandoc rule: no space just inside the dollars and
 // no digit right after the closing one, so "$5 and $10" stays text.
-const MATH_RE=/\$\$([^$\u0000]+?)\$\$|(?<![\\$])\$(?![\s$])([^$\u0000\n]+?)(?<![\s\\])\$(?!\d)|\\\(([^\u0000]+?)\\\)|\\\[([^\u0000]+?)\\\]/g
+const MATH_RE=/\\\\\[[^\u0000]+?\\\\\]|\\\\\([^\u0000]+?\\\\\)|\$\$[^$\u0000]+?\$\$|(?<![\\$])\$(?![\s$])[^$\u0000\n]+?(?<![\s\\])\$(?!\d)|\\\([^\u0000]+?\\\)|\\\[[^\u0000]+?\\\]/g
 const XMLNS='http://www.w3.org/XML/1998/namespace'
 function formulaError(tex){
  try{
@@ -56,14 +56,15 @@ async function latexTextToOMML(bytes){
    }
   }
   for(const m of matches){
-   const tex=(m[1]??m[2]??m[3]??m[4]).trim()
+   const tex=m[0]
+   const isDisplay=tex.startsWith('$$')||tex.startsWith('\\[')||tex.startsWith('\\\\[')
    n++
    const error=formulaError(tex)
    if(error){failed.push({n,tex,error});continue}
    flush(pos,m.index)
    out.push(doc.importNode(xml(wrapper(texInput(tex))).documentElement,true))
    pos=m.index+m[0].length;changed=true;found.push({n,tex})
-   if((m[1]!==undefined||m[4]!==undefined)&&text.trim()===m[0].trim())display=true
+   if(isDisplay&&text.trim()===tex)display=true
   }
   if(!changed)continue
   flush(pos,units.length)
@@ -82,7 +83,7 @@ async function latexTextToOMML(bytes){
  zip.file(mainPath,serial(doc))
  return {bytes:await zip.generateAsync({type:'uint8array',compression:'DEFLATE'}),found,failed}
 }
-async function convertDocx(bytes){
+async function convertDocx(bytes,quality='hd'){
  await MathJax.startup.promise
  const {bytes:mid,found,failed}=await latexTextToOMML(bytes)
  const model=await readDoc(mid)
@@ -95,7 +96,7 @@ async function convertDocx(bytes){
  }
  word-=found.length
  check(found.length+word,(kept?'文中 '+kept+' 处公式已经是 MathType，':'没有找到 $…$ 公式或 Word 公式，')+(failed.length?failed.length+' 处 LaTeX 有错误：'+failed.map(f=>f.tex+'（'+f.error+'）').join('；'):'没有需要转换的内容'))
- const data=await exportMathType(model,false)
+ const data=await exportMathType(model,false,quality)
  return {data,latex:found.length,word,kept,skipped:model.skipped,failed}
 }
 window.equaCLI={
@@ -107,12 +108,12 @@ window.equaCLI={
    return {tex,error}
   }))
  },
- async payload(tex){
+ async payload(tex,quality){
   await MathJax.startup.promise
-  return JSON.stringify(formulaPayload(tex))
+  return JSON.stringify(formulaPayload(tex,quality))
  },
- async docx(b64){
-  const r=await convertDocx(fromBase64(b64))
+ async docx(b64,quality){
+  const r=await convertDocx(fromBase64(b64),quality)
   return JSON.stringify({...r,data:asBase64(r.data)})
  },
 }

@@ -72,14 +72,14 @@ window.handleClipboard=async(kind,text='')=>{
    if(kind==='new'){resetSingle();return}
    if(kind==='insert'&&$('solo').hidden){
      const dst=document.activeElement
-     if(dst===$('input')||dst===$('search'))document.execCommand('insertText',false,text)
+     if(dst===$('input')||dst===$('search'))document.execCommand('insertText',false,dst===$('input')?cleanPastedTeX(text):text)
      return
    }
    if(kind==='insert'&&(document.activeElement===latexBox||document.activeElement===$('histSearch'))){
-     insertText(document.activeElement,text);return
+     insertText(document.activeElement,document.activeElement===latexBox?cleanPastedTeX(text):text);return
    }
    let value,desc,fromDoc=false
-   if(kind==='latex'||kind==='insert'){value=text.trim();desc='LaTeX'}
+   if(kind==='latex'||kind==='insert'){value=cleanPastedTeX(text).trim();desc='LaTeX'}
    else{
     const mt=kind==='rtf'?decodeRTF(text):kind==='ole'?nativeStream(fromBase64(text)):kind==='wmf'?wmfStream(fromBase64(text)):fromBase64(text)
     value=texFromMT(mt);desc='MathType 已识别';fromDoc=true
@@ -104,12 +104,12 @@ $('copyTeX').onclick=async()=>{
   catch{latexBox.select();note('请按 ⌘C 复制选中的 LaTeX。')}
  }
 }
-segmented($('target'))
+segmented($('target'),target=>{$('quality').value=target==='word'?'vector':'hd'})
 $('copyMT').onclick=async()=>{
  try{
   copyingTex=latexBox.value
   await MathJax.startup.promise
-  const payload=formulaPayload(copyingTex)
+  const payload=formulaPayload(copyingTex,$('quality').value)
   if(native){
     copyingHow=segValue($('target'))
     native.postMessage({action:'equation',target:copyingHow,...payload})
@@ -126,6 +126,14 @@ window.addEventListener('keydown',e=>{
  if(!$('solo').hidden&&(e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();$('copyMT').click()}
 })
 document.addEventListener('paste',e=>{
+ const box=document.activeElement
+ if(box===latexBox||box===$('input')){
+   const raw=e.clipboardData?.getData('text/plain')||''
+   const clean=cleanPastedTeX(raw)
+   if(clean!==raw&&!e.clipboardData?.getData('text/rtf')?.includes('\\objdata')){
+     e.preventDefault();insertText(box,clean);return
+   }
+ }
  if($('solo').hidden)return
  const rtf=e.clipboardData?.getData('text/rtf')
  if(rtf&&rtf.includes('\\objdata')){e.preventDefault();handleClipboard('rtf',rtf)}

@@ -5,6 +5,7 @@ function verifyMTEF(tree,mt){
  function canon(n){
    if(!n)return ''
    if(n.k==='row')return n.a.map(canon).join('')
+   if(n.k==='r'&&n.style==='boldsymbol')return Array.from(n.t,c=>JSON.stringify(['boldsymbol',c])).join('')
    if(n.k==='r')return n.style&&n.style!=='mathrm'?glyphs(n.style,n.t):n.t
    if(n.k==='mat')return JSON.stringify(['mat',n.rows.map(r=>r.map(canon))])
    return JSON.stringify([n.k,n.k==='d'?n.a+n.b:n.k==='int'?n.op:'',canon(n.x),canon(n.y),canon(n.l),canon(n.h)])
@@ -41,7 +42,7 @@ function transplant(doc,it,el,ids,view,seq){
    pos.setAttributeNS(W,'w:val',String(-Math.round(view.descent*2)))
  }
 }
-async function exportMathType(model,onlyChanged=false){
+async function exportMathType(model,onlyChanged=false,quality='hd'){
  const {items,bytes,raw,targets}=model
  const zip=await JSZip.loadAsync(bytes),doc=xml(raw)
  const nodes=equations(doc)
@@ -65,10 +66,10 @@ async function exportMathType(model,onlyChanged=false){
  for(const it of items){
    if(it.reason||(it.isMT||onlyChanged)&&it.src===it.value)continue
    try{
-     const el=nodes[it.pos],tree=parseFormula(it.value),mt=encodeMTEF(tree)
+     const el=nodes[it.pos],tree=parseFormula(texInput(it.value)),mt=encodeMTEF(tree)
      verifyMTEF(tree,mt)
      const ole=equationStorage(mt)
-     const view=vectorPreview(tree,mt,12,true)
+     const view=vectorPreview(tree,mt,12,quality!=='vector')
      check(sameBytes(wmfStream(view.data),mt),'预览与公式数据不一致')
      let bid,pid,bin,pic
      do{

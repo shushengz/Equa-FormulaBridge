@@ -117,7 +117,7 @@ body.noside .side{display:none}
 .warn{color:var(--bad);margin:auto;font-size:13px}
 
 /* Editor */
-.editor{flex:1;min-height:200px;display:flex;flex-direction:column}
+.editor{flex:1;min-height:fit-content;display:flex;flex-direction:column}
 .editor-bar{display:flex;align-items:center;gap:12px;padding:12px 14px 0}
 .editor-bar label{font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -160,6 +160,17 @@ select.menu{height:26px;border:1px solid var(--btn-line);background:var(--btn);b
 /* Feedback */
 #notice{position:fixed;max-width:80%;bottom:78px;left:50%;transform:translateX(-50%);background:var(--toast);color:#FAF9F5;padding:10px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:5}
 body.drag:after{content:"松开以打开 DOCX 文档";position:fixed;inset:10px;display:grid;place-items:center;color:var(--accent);font-size:22px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:2px dashed var(--brand);pointer-events:none;border-radius:14px;z-index:6}
+#targetLabel,#foot .push{white-space:nowrap}
+@media(max-width:990px){
+ .bar{gap:7px;padding:0 14px}
+ .bar .btn.big{padding:0 11px}
+ .bar .seg button{padding:5px 11px}
+ .bar kbd{display:none}
+ #foot{flex-wrap:wrap;padding-block:8px}
+ #foot #status{flex-basis:100%;font-size:12px}
+ #foot .push{margin-left:0}
+ #save{margin-left:auto}
+}
 @media(max-width:900px){.side{width:228px}#tabs{position:static;transform:none}}
 @media(max-height:640px){.pad{gap:10px;padding-top:12px}.stage{min-height:120px}.editor .chips{padding:8px 14px}}
 </style>
@@ -203,6 +214,7 @@ body.drag:after{content:"松开以打开 DOCX 文档";position:fixed;inset:10px;
       <option value="x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}">一元二次方程</option>
       <option value="\int_{0}^{1}{x^2\,\mathrm{d}x}=\frac{1}{3}">定积分</option>
       <option value="A=\begin{pmatrix} a_{11} &amp; \cdots &amp; a_{1n} \\ \vdots &amp; \ddots &amp; \vdots \\ a_{m1} &amp; \cdots &amp; a_{mn} \end{pmatrix}">矩阵</option>
+      <option value="[\boldsymbol{P}]_{i,j}=\begin{cases}\frac{e^{a_{i,j}}}{\sum_{k=1,\,k\ne i}^{n}{e^{a_{i,k}}}}, &amp; j\ne i\\0, &amp; j=i\end{cases}">分段归一化</option>
       <option value="|x|=\begin{cases} x, &amp; x \ge 0 \\ -x, &amp; x &lt; 0 \end{cases}">分段函数</option>
       <option value="\mathbf{R}_{+}\in\mathbb{R}^{O\times M}">矩阵维度</option>
      </select>
@@ -215,6 +227,7 @@ body.drag:after{content:"松开以打开 DOCX 文档";position:fixed;inset:10px;
   <footer class="bar">
    <span id="targetLabel" class="muted">粘贴到</span>
    <div id="target" class="seg" role="radiogroup" aria-label="粘贴到"><button data-v="wps" class="on" role="radio" aria-checked="true">WPS</button><button data-v="word" role="radio" aria-checked="false">Word</button></div>
+   <select id="quality" class="menu" aria-label="MathType 导出预览" title="WPS 推荐高清预览。Word 或细线断裂时使用矢量预览。两者都保留可编辑的公式数据。"><option value="hd">高清预览</option><option value="vector">矢量预览</option></select>
    <button id="copyTeX" class="btn big push">复制 LaTeX<kbd>⇧⌘L</kbd></button>
    <button id="copyMT" class="btn big primary">复制为 MathType<kbd>⌘↵</kbd></button>
   </footer>
@@ -257,6 +270,7 @@ body.drag:after{content:"松开以打开 DOCX 文档";position:fixed;inset:10px;
    <div id="status"></div>
    <span class="push muted">导出为</span>
    <div id="outFmt" class="seg" role="radiogroup" aria-label="导出格式"><button data-v="mt" class="on" role="radio" aria-checked="true">MathType</button><button data-v="word" role="radio" aria-checked="false">Word 公式</button></div>
+   <select id="docQuality" class="menu" aria-label="MathType 导出预览" title="WPS 推荐高清预览。Word 或细线断裂时使用矢量预览。两者都保留可编辑的公式数据。"><option value="hd">高清预览</option><option value="vector">矢量预览</option></select>
    <label class="check"><input type="checkbox" id="onlyChanged">仅转换修改处</label>
    <button id="save" class="btn big primary">保存副本…<kbd>⌘S</kbd></button>
   </footer>

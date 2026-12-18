@@ -7,10 +7,11 @@ import WebKit
     static func wants(_ argv:[String])->Bool { argv.count>1 && commands.contains(argv[1]) }
     static let usage="""
     用法：
-      equa docx <输入.docx> [-o <输出.docx>] [-f]   把文中的 $…$ LaTeX 和 Word 公式转为 MathType
+      equa docx <输入.docx> [-o <输出.docx>] [-f] [--word]   把文中的 $…$ LaTeX 和 Word 公式转为 MathType
       equa check <LaTeX>… | -                       只校验公式（- 表示从标准输入逐行读取）
       equa copy <LaTeX> [--word]                    把一个公式放到剪贴板，默认给 WPS 粘贴
-      equa rtf <LaTeX> [-o <文件.rtf>]              输出单个公式的 RTF
+      equa rtf <LaTeX> [-o <文件.rtf>] [--word]              输出单个公式的 RTF
+      --word  使用 Word 兼容的矢量预览，默认使用 WPS 高清预览
       equa help | version
     """
     /// The AI guide shipped in the bundle (skills/equa/SKILL.md without its front matter).
@@ -48,9 +49,10 @@ import WebKit
     func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!){ run() }
     func webView(_ webView:WKWebView,didFail navigation:WKNavigation!,withError error:Error){ fail(error.localizedDescription) }
 
-    /// Call equaCLI.<name>(arg) in the page; it resolves to a JSON string.
+    /// Pass the preview choice to both clipboard and file export.
     func call(_ name:String,_ arg:Any,_ done:@escaping (Any)->Void){
-        web.callAsyncJavaScript("return await equaCLI.\(name)(arg)",arguments:["arg":arg],in:nil,in:.page){ [self] result in
+        let quality = args.contains("--word") ? "vector" : "hd"
+        web.callAsyncJavaScript("return await equaCLI.\(name)(arg, quality)",arguments:["arg":arg,"quality":quality],in:nil,in:.page){ [self] result in
             switch result {
             case .success(let value):
                 guard let s=value as? String,let json=try? JSONSerialization.jsonObject(with:Data(s.utf8)) else {fail("内部错误：无法解析结果")}

@@ -43,23 +43,40 @@ function asBase64(b){
  return out
 }
 const fromBase64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+// Markdown exports can escape only punctuation, leaving commands such as
+// \frac untouched. Do not globally collapse \\ (it also separates rows).
+function cleanPastedTeX(text){
+ let v=text.trim()
+ const wrapped=(v.startsWith('\\\\[')&&v.endsWith('\\\\]'))||
+               (v.startsWith('\\\\(')&&v.endsWith('\\\\)'))
+ const doubledEnv=/(?<!\\)\\\\begin\{/.test(v)&&/(?<!\\)\\\\end\{/.test(v)
+ const escaped=wrapped||doubledEnv||/(?<!\\)\\_[{A-Za-z0-9]|(?<!\\)\\[ \t]*[\r\n]/.test(v)
+ if(!escaped)return text
+ if(wrapped)v=v.slice(1,-3)+v.slice(-2) // remove one slash from each wrapper
+ v=v.replace(/(?<!\\)\\[ \t]*(?=\r?\n)/g,'')
+ // Fully escaped environments use two slashes on both begin and end.
+ const doubled=doubledEnv||
+   (wrapped&&/\\\\[a-zA-Z]/.test(v)&&!/(?<!\\)\\[a-zA-Z]/.test(v))
+ if(doubled)v=v.replace(/\\\\/g,'\\')
+ else v=v.replace(/\\\\\\\\/g,'\\\\').replace(/(?<!\\)\\\\,/g,'\\,')
+ return v.replace(/(?<!\\)\\_/g,'_')
+}
 function texInput(s){
- let v=s.trim()
+ let v=cleanPastedTeX(s).trim()
  if(v.startsWith('$$')&&v.endsWith('$$'))v=v.slice(2,-2)
  else if(v.startsWith('$')&&v.endsWith('$'))v=v.slice(1,-1)
  else if((v.startsWith('\\(')&&v.endsWith('\\)'))||(v.startsWith('\\[')&&v.endsWith('\\]')))v=v.slice(2,-2)
  // Each command is matched with \\ as an alternative, so a row break is never read as \ plus the next character.
  const command={'\\displaystyle':'','\\textstyle':'','\\limits':'','\\nolimits':'','\\dfrac':'\\frac','\\tfrac':'\\frac',
    '\\lVert':'‖','\\rVert':'‖','\\Vert':'‖','\\|':'‖','\\lvert':'|','\\rvert':'|','\\vert':'|',
-   '\\quad':'\\,','\\qquad':'\\,','\;':'\\,','\\:':'\\,','\\ ':'\\,','\\!':'','\\widehat':'\\hat','\\widetilde':'\\tilde','\\hline':''}
+   '\\quad':'\\,','\\qquad':'\\,','\\;':'\\,','\\:':'\\,','\\ ':'\\,','\\!':'','\\widehat':'\\hat','\\widetilde':'\\tilde','\\hline':''}
  return v.replace(/[\r\n\t]+/g,' ')
-   .replace(/\\\\(?:\s*\[[^\]]*\])?|\\[a-zA-Z]+|\\./g,m=>m.startsWith('\\\\')?'\\\\':command[m]??m)
+   .replace(/\\\\(?:\s*\[\s*[+-]?(?:\d+\.?\d*|\.\d+)\s*(?:pt|em|ex|mm|cm|in|px|mu|bp|pc|sp|dd|cc)\s*\])?|\\[a-zA-Z]+|\\./g,m=>m.startsWith('\\\\')?'\\\\':command[m]??m)
    .replace(/\\(?:operatorname|text)\{([A-Za-z]+)\}/g,'\\mathrm{$1}')
    .replace(/\\begin\{array\}\{[lcr]+\}/g,'\\begin{matrix}').replace(/\\end\{array\}/g,'\\end{matrix}').trim()
 }
-// Build the clipboard payload for one formula. Previews are always drawn as
-// a high-resolution anti-aliased bitmap inside WMF, with a vector fallback.
-// quality 'vector' is kept for tests that compare the two previews.
+// WPS uses a high-resolution DIB in WMF. Word gets pure vector paths so
+// downsampling the DIB cannot remove thin strokes such as fraction bars.
 function formulaPayload(source,quality='hd'){
  const tree=parseFormula(texInput(source)),mt=encodeMTEF(tree)
  verifyMTEF(tree,mt)

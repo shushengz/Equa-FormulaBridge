@@ -6,10 +6,16 @@ const le32=v=>[...le16(v),...le16(v>>>16)]
 const sameBytes=(a,b)=>a.length===b.length&&a.every((v,i)=>b[i]===v)
 const mtDefaults=hexBytes('050100070444534d543700001357696e416c6c4261736963436f6465506167657300110554696d6573204e657720526f6d616e00110353796d626f6c001105436f7572696572204e65770011044d54204578747261001357696e416c6c436f64655061676573001106cbcecce500120008212f458f442f4150f4100f475f4150f21f1e4150f4150f4100f445f425f48f425f4100f4100f435f4100f48f45f42a5f48f48f4100f4100f40f48f417f48f4100f412a5f445f45f45f45f45f410f0c010001000102020202000200010001000300010004000500')
 const greekMap=new Map(Array.from('αβχδεφγηιϕκλμνοπθρστϒςωξψζΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥϖΩΞΨΖ',(c,i)=>[c,'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.charCodeAt(i)]))
-const symbolPos={'+':43,'−':45,'=':61,'×':180,'∞':165,'∈':206,'≥':179,'≤':163,'→':174,'∑':229,'±':177,'≠':185,'≈':187,'⋅':215,'÷':184,'<':60,'>':62}
+const symbolPos={'′':162,'″':178,'+':43,'−':45,'=':61,'×':180,'∞':165,'∈':206,'≥':179,'≤':163,'→':174,'∑':229,'±':177,'≠':185,'≈':187,'⋅':215,'÷':184,'<':60,'>':62}
 function encodeMTEF(tree){
  const body=[],emit=(...x)=>body.push(...x)
- let script=false
+ // MTEF negative typefaces are 1-based references to FONT_STYLE_DEF.
+ // The defaults already define Times New Roman as font 1.
+ const styles=new Map()
+ function explicitFace(style){
+   if(!styles.has(style))styles.set(style,-styles.size-1)
+   return styles.get(style)
+ }
  const char=(face,code,pos,flags=0)=>emit(2,flags|(pos!=null?4:0),face+128,...le16(code),...(pos==null?[]:[pos]))
  function literal(c,style){
    const u=c.codePointAt(0)
@@ -17,15 +23,15 @@ function encodeMTEF(tree){
    if(style==='mathcal'||c==='ℒ'){
      const letter=c==='ℒ'?'L':c
      check(/^[A-Z]$/.test(letter),'花体回写支持大写英文字母')
-     script=true
      const code=({B:0x212c,E:0x2130,F:0x2131,H:0x210b,I:0x2110,L:0x2112,M:0x2133,R:0x211b})[letter]||0xf100+letter.charCodeAt(0)-65
-     return char(-1,code,letter.charCodeAt(0))
+     return char(explicitFace('mathcal'),code,letter.charCodeAt(0))
    }
    if(style==='mathbb'){
      const s=glyphs(style,c)
      check(s.length===1&&s!==c,'此双线体字母暂不支持')
      return literal(s)
    }
+   if(style==='boldsymbol')return char(explicitFace(style),u)
    if(style==='mathbf')return char(7,u)
    if(style==='mathrm')return char(1,u)
    if(c===' ')return char(24,0xef01)
@@ -88,7 +94,11 @@ function encodeMTEF(tree){
    emit(0,size)
  }
  write(tree)
- const fonts=script?[19,...ascii('EuclidMath1\0'),17,7,...ascii('Euclid Math One\0'),8,6,0]:[]
+ const fonts=[]
+ for(const style of styles.keys()){
+   if(style==='mathcal')fonts.push(19,...ascii('EuclidMath1\0'),17,7,...ascii('Euclid Math One\0'),8,6,0)
+   else fonts.push(8,1,3) // Times New Roman, bold + italic
+ }
  check(body.length<30000,'单个公式过长，请拆分')
  return Uint8Array.from([...mtDefaults,10,1,0,...fonts,16,0,0,0,0,0,0,0,15,1,...body,0,0])
 }

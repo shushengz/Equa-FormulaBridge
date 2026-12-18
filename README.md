@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-D97757?style=flat-square" alt="version">
+  <img src="https://img.shields.io/badge/version-1.0.1-D97757?style=flat-square" alt="version">
   <img src="https://img.shields.io/badge/macOS-13%2B%20·%20Apple%20芯片-1F1E1D?style=flat-square&logo=apple" alt="platform">
   <img src="https://img.shields.io/badge/MathType-Equation.DSMT4-B95A35?style=flat-square" alt="format">
   <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="license">
@@ -51,7 +51,7 @@
 | **符号面板** | 结构、希腊字母、运算与关系、字体四组按钮；先选中文字再点「分式」「根号」会自动包裹                   |
 | **整篇文档** | 打开 .docx，逐条查看和修改正文中的 MathType 与 Word 公式，导出为全 MathType 或全 Word 公式的副本     |
 | **命令行**   | `equa docx` 把正文里的 `$…$` LaTeX 和 Word 公式一次转成 MathType，适合交给 AI 调用                   |
-| **高清预览** | 粘贴后的公式统一使用高清抗锯齿预览，WPS 中缩放也清晰；支持浅色和深色模式                             |
+| **预览模式** | Word 默认使用矢量预览，WPS 默认使用高清预览。可手动切换，两种模式都保留 MathType 公式数据                             |
 
 ## 快速上手
 
@@ -85,10 +85,12 @@ equa docx 审稿回复草稿.docx -o 审稿回复.docx
 
 | 命令                              | 作用                                         |
 | --------------------------------- | -------------------------------------------- |
-| `equa docx <输入> [-o 输出] [-f]` | 转换 .docx 中的 LaTeX 与 Word 公式           |
+| `equa docx <输入> [-o 输出] [-f] [--word]` | 转换 .docx 中的 LaTeX 与 Word 公式           |
 | `equa check '<LaTeX>' …`          | 只校验，不写文件；`-` 表示从标准输入逐行读取 |
 | `equa copy '<LaTeX>' [--word]`    | 把一个公式放到剪贴板，默认供 WPS 粘贴        |
-| `equa rtf '<LaTeX>' [-o 文件]`    | 输出单个公式的 RTF                           |
+| `equa rtf '<LaTeX>' [-o 文件] [--word]`    | 输出单个公式的 RTF                           |
+
+`copy`、`rtf`、`docx` 默认使用 WPS 高清预览。面向 Word 时加 `--word` 生成矢量预览。
 
 退出码：`0` 全部成功，`2` 已写出但有公式未转换，`1` 失败。默认不覆盖已有文件，覆盖请加 `-f`。
 
@@ -99,7 +101,7 @@ equa docx 审稿回复草稿.docx -o 审稿回复.docx
 ## 支持范围
 
 - **LaTeX**：上下标、`\frac`、`\sqrt`、`\hat`、`\tilde`、`\sum` `\prod`、`\int` `\iint` `\iiint` `\oint`、`\left…\right`（可单侧，如 `\left.…\right|`）、
-  矩阵 `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix`、分段函数 `cases`（也接受 `\left\{\begin{array}{ll}…\end{array}\right.`）、`\mathcal` `\mathbf` `\mathbb` `\mathrm`、希腊字母、常用运算与关系符号、函数名；
+  矩阵 `matrix` `pmatrix` `bmatrix` `Bmatrix` `vmatrix` `Vmatrix`、分段函数 `cases`（也接受 `\left\{\begin{array}{ll}…\end{array}\right.`）、`\mathcal` `\mathbf` `\boldsymbol` `\bm` `\mathbb` `\mathrm`、希腊字母、常用运算与关系符号、函数名；
 - **文档**：正文中的 MathType（`Equation.DSMT4` / `Equation.3`）与 Word 原生公式（OMML）；
 - **已验证**：Mac WPS 12.1 的复制、粘贴、保存、重开再编辑往返。
 

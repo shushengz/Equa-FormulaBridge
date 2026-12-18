@@ -75,7 +75,7 @@ async function exportDoc(model,onlyChanged){
  for(const it of items){
    if(it.reason||((onlyChanged||!it.isMT)&&it.value===it.src))continue
    let obj=nodes[it.pos],node=it.isMT?obj.parentElement:obj
-   let eq=xml(wrapper(it.value)).documentElement
+   let eq=xml(wrapper(texInput(it.value))).documentElement
    node.replaceWith(doc.importNode(eq,true))
    it.ids.forEach(id=>used.add(id));count++
  }

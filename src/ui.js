@@ -62,6 +62,7 @@ function toggleSide(){document.body.classList.toggle('noside');window.dispatchEv
 $('sideToggle').onclick=toggleSide
 function update(){
  const {items,skipped}=model,mode=exportMode(),edits=items.filter(changed).length
+ $('docQuality').hidden=!mode.startsWith('mt')
  const failed=items.filter(x=>x.reason).length+skipped
  const total=items.filter(x=>!x.reason&&(changed(x)||mode==='mt'&&!x.isMT||x.isMT&&mode==='all')).length
  const err=items.findIndex(x=>x.invalid)
@@ -82,7 +83,7 @@ function drawList(){
    let eq
    if(it.reason)eq='<span class="muted" style="font-size:12px">未识别 · 将保留原对象</span>'
    else if(it.invalid)eq='<span style="color:var(--bad);font-size:12px">请检查输入</span>'
-   else{try{eq=math(it.value)}catch{eq='<span class="muted">'+esc(it.value)+'</span>'}}
+   else{try{eq=math(texInput(it.value))}catch{eq='<span class="muted">'+esc(it.value)+'</span>'}}
    const dot=it.reason?'<i class="dot unknown" title="未识别"></i>':changed(it)?'<i class="dot changed" title="已修改"></i>':'<i></i>'
    const ctx=it.ctx.join('').trim()?'…'+it.ctx[0].trim().slice(-16)+' ◇ '+it.ctx[1].trim().slice(0,30):'独立公式'
    html+='<div class="item'+(i===index?' on':'')+'"><button data-i="'+i+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="eq">'+eq+'</span>'+dot+'<span class="meta">'+esc(ctx)+'</span></button></div>'
@@ -111,7 +112,7 @@ function refresh(){
  $('reset').disabled=!changed(it);$('changedTag').hidden=!changed(it)
  try{
    check(!it.reason,it.reason)
-   $('preview').innerHTML=math(it.value)
+   $('preview').innerHTML=math(texInput(it.value))
    fitFormula($('preview'),34)
    delete it.invalid
  }catch(err){
@@ -162,7 +163,7 @@ $('save').onclick=async()=>{
  try{
   const mode=exportMode(),mt=mode.startsWith('mt')
   const frozen={...model,items:model.items.map(x=>({...x}))}
-  const out=mt?await exportMathType(frozen,mode==='mtedit'):await exportDoc(frozen,mode==='edit')
+  const out=mt?await exportMathType(frozen,mode==='mtedit',$('docQuality').value):await exportDoc(frozen,mode==='edit')
   const name=filename.replace(/\.docx$/i,mt?'-MathType.docx':'-Word公式.docx')
   if(native){
     native.postMessage({action:'save',name,data:asBase64(out)})

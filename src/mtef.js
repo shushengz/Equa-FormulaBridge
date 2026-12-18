@@ -55,14 +55,15 @@ function decodeMTEF(b){
  str();byte()
  const group=s=>'{'+s+'}'
  const custom={0xf117:'X',0xf118:'Y',0x2112:'L'}
- const matrices=new Set()
+ const matrices=new Set(),fontStyles=[]
  function nudge(){const dx=byte(),dy=byte();if(dx===128&&dy===128)p+=4}
  function ruler(){check(byte()===7);for(let n=byte();n>0;n--){byte();u16()}}
  function character(){
    let flags=byte();check(!(flags&0x31));if(flags&8)nudge()
    let face=num()-128,c=u16()
    const pos=flags&4?byte():null
-   if(face===-1&&pos>=65&&pos<=90&&(c>=0xf100&&c<0xf11a||c>=0x2100&&c<0x2150))return '\\mathcal'+group(String.fromCharCode(pos))
+   if(face<0&&fontStyles[-face-1]===3&&/^[A-Za-z\p{Script=Greek}]$/u.test(String.fromCharCode(c)))return '\\boldsymbol'+group(String.fromCharCode(c))
+   if(face<0&&pos>=65&&pos<=90&&(c>=0xf100&&c<0xf11a||c>=0x2100&&c<0x2150))return '\\mathcal'+group(String.fromCharCode(pos))
    let t=String.fromCharCode(c)
    if(c===0xec09||c===0xec0a)return "‖"
    if(face===22&&"{}".includes(t))return "\\"+t
@@ -141,7 +142,7 @@ function decodeMTEF(b){
        check(rows&&cols,'矩阵数据不完整')
        for(let j=Math.floor((rows+4)/4)+Math.floor((cols+4)/4);j>0;j--)check(!byte(),'暂不支持带分隔线的矩阵')
        out+=matrix(rows,cols,record(depth+1).slots)
-     }else if(r===8){num();byte()}
+     }else if(r===8){num();fontStyles.push(byte())}
      else if(r===9){const a=byte();if(a===101)u16();else if(a===100){byte();u16()}else byte()}
      else if(r>=10&&r<=14)continue
      else if(r===15)num()

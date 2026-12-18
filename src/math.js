@@ -2,8 +2,8 @@ const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const M='http://schemas.openxmlformats.org/officeDocument/2006/math'
 const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const symbols={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',sigma:'σ',tau:'τ',phi:'φ',omega:'ω',Delta:'Δ',Sigma:'Σ',Omega:'Ω',ell:'ℓ',times:'×',cdot:'⋅',infty:'∞',le:'≤',ge:'≥',geq:'≥',leq:'≤',to:'→',in:'∈',neq:'≠',pm:'±',approx:'≈',cdots:'⋯',ldots:'…',dots:'…',vdots:'⋮',ddots:'⋱',',':' ','{':'{','}':'}'}
-const sty={mathcal:'<m:sty m:val="p"/>',mathbf:'<m:sty m:val="b"/>',mathrm:'<m:sty m:val="p"/>',mathbb:'<m:sty m:val="p"/>'}
+const symbols={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',sigma:'σ',tau:'τ',phi:'φ',omega:'ω',Delta:'Δ',Sigma:'Σ',Omega:'Ω',ell:'ℓ',prime:'′',times:'×',cdot:'⋅',infty:'∞',le:'≤',ge:'≥',geq:'≥',leq:'≤',to:'→',in:'∈',neq:'≠',pm:'±',approx:'≈',cdots:'⋯',ldots:'…',dots:'…',vdots:'⋮',ddots:'⋱',',':' ','{':'{','}':'}'}
+const sty={boldsymbol:'<m:sty m:val="bi"/>',mathcal:'<m:sty m:val="p"/>',mathbf:'<m:sty m:val="b"/>',mathrm:'<m:sty m:val="p"/>',mathbb:'<m:sty m:val="p"/>'}
 const tag=(k,x)=>'<m:'+k+'>'+x+'</m:'+k+'>'
 const relations=new Set(['=','<','>','≤','≥','≠','≈','≡','≜','∝','→','⇒','⇔','∈','∉','⊂','⊆'])
 // LaTeX environments as [left fence, right fence]. cases is a left brace only.
@@ -36,9 +36,14 @@ function parseFormula(input){
  }
  function scripts(){
    let l,h
-   while(tokens[i]==='_'||tokens[i]==='^'){
-     if(tok()==='_'){check(!l,'重复下标');l=atom()}
-     else{check(!h,'重复上标');h=atom()}
+   while(tokens[i]==='_'||tokens[i]==='^'||tokens[i]==="'"){
+     const marker=tok()
+     if(marker==='_'){check(!l,'重复下标');l=atom();continue}
+     check(!h,'重复上标')
+     if(marker==='^'){h=atom();continue}
+     const primes=[{k:'r',t:'′'}]
+     while(tokens[i]==="'"){i++;primes.push({k:'r',t:'′'})}
+     h={k:'row',a:primes}
    }
    return [l,h]
  }
@@ -86,6 +91,20 @@ function parseFormula(input){
    if(!t.startsWith('\\'))return {k:'r',t:t==='-'?'−':t}
    const k=t.slice(1)
    if(Object.hasOwn(symbols,k))return {k:'r',t:symbols[k]}
+   if(k==='boldsymbol'||k==='bm'){
+     // Keep a separate bold-italic style throughout MathML, OMML and MTEF.
+     const group=tokens[i]==='{'
+     if(group)i++
+     let s=''
+     do{
+       const next=tok()
+       const ch=next?.startsWith('\\')?symbols[next.slice(1)]:next
+       check(ch&&/^[A-Za-z\p{Script=Greek}]$/u.test(ch),'粗斜体仅支持英文字母和希腊字母，例如 \\bm{V}、\\boldsymbol{\\alpha}')
+       s+=ch
+     }while(group&&i<tokens.length&&tokens[i]!=='}')
+     if(group)check(tok()==='}','缺少 }')
+     return {k:'r',t:s,style:'boldsymbol'}
+   }
    if(Object.hasOwn(sty,k)){
      check(tok()==='{','样式后需要 {文字}')
      let s=''
@@ -134,7 +153,7 @@ function word(n,align='center'){
  const arg=(name,node)=>tag(name,word(node))
  const val=(name,value)=>'<m:'+name+' m:val="'+esc(value)+'"/>'
  if(k==='row')return n.a.map(word).join('')
- if(k==='r')return tag('r',(style?tag('rPr',sty[style]):'')+'<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>'+tag('t',esc(style&&style!=='mathrm'?glyphs(style,t):t)))
+ if(k==='r')return tag('r',(style?tag('rPr',sty[style]):'')+'<w:rPr><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math"/></w:rPr>'+tag('t',esc(style&&style!=='mathrm'&&style!=='boldsymbol'?glyphs(style,t):t)))
  if(k==='s')return tag(l&&h?'sSubSup':l?'sSub':'sSup',arg('e',x)+(l?arg('sub',l):'')+(h?arg('sup',h):''))
  if(k==='d')return tag('d',tag('dPr',val('begChr',n.a)+val('endChr',n.b))+tag('e',casesBlock(n)?word(x.a[0],'left'):word(x)))
  if(k==='mat'){
@@ -162,6 +181,12 @@ function preview(n){
      const letters=Array.from(t,c=>'<mi mathvariant="-tex-calligraphic">'+c+'</mi>').join('')
      return t.length===1?letters:el('mrow',letters)
    }
+   if(style==='boldsymbol'){
+     const letters=Array.from(t,c=>'<mi mathvariant="bold-italic">'+esc(c)+'</mi>').join('')
+     return t.length===1?letters:el('mrow',letters)
+   }
+   // Only explicit delimiters (k='d') should grow to their contents.
+   if('()[]{}|‖⟨⟩'.includes(t))return '<mo stretchy="false">'+esc(t)+'</mo>'
    if(style==='mathrm')return '<mi mathvariant="normal">'+esc(t)+'</mi>'
    if(style){
      const v=glyphs(style,t)
@@ -210,12 +235,13 @@ function unpack(e){
   case 'r':{
     check(Array.from(e.children).every(c=>c.localName==='rPr'||c.namespaceURI===M&&c.localName==='t'))
     const s=val('rPr','scr'),sty=val('rPr','sty')
-    const style=s==='script'?'mathcal':s==='double-struck'?'mathbb':sty==='b'?'mathbf':sty==='p'||child('nor',child('rPr')||null)?'mathrm':''
+    const style=s==='script'?'mathcal':s==='double-struck'?'mathbb':sty==='bi'?'boldsymbol':sty==='b'?'mathbf':sty==='p'||child('nor',child('rPr')||null)?'mathrm':''
     let text=attrs(e,'t').map(t=>t.textContent).join('')
     return Array.from(text,c=>{
      if(/\s/u.test(c))return '\\,'
      check(!'\\^_'.includes(c))
      const [form,letter]=glyphMap.get(c)||[style,c]
+     if(form==='boldsymbol'&&/^[A-Za-z\p{Script=Greek}]$/u.test(letter))return '\\boldsymbol{'+letter+'}'
      return form&&/[A-Za-z]/.test(letter)?'\\'+form+'{'+letter+'}':delim(c)
     }).join('').replace(/(?:\\mathrm\{[A-Za-z]\}){2,}/g,x=>'\\mathrm{'+x.replace(/\\mathrm\{(.)\}/g,'$1')+'}')
   }

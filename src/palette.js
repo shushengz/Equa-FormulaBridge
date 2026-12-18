@@ -31,6 +31,7 @@ const PALETTE=[
  ['字体',[
   ['<span style="font-family:\'Snell Roundhand\',\'Apple Chancery\',cursive">L</span>','\\mathcal{L}','花体',wrapWith('\\mathcal{','}')],
   ['<b>x</b>','\\mathbf{x}','粗体',wrapWith('\\mathbf{','}')],
+  ['<b><i>V</i></b>','\\boldsymbol{V}','粗斜体',wrapWith('\\boldsymbol{','}')],
   ['ℝ','\\mathbb{R}','黑板体',wrapWith('\\mathbb{','}')],
   ['d','\\mathrm{d}','正体',wrapWith('\\mathrm{','}')],
   ...['sin','cos','log','ln','exp','max','min'].map(f=>[f,'\\'+f+' ','函数 '+f,null,true]),

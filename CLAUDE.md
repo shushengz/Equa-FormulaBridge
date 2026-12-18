@@ -32,15 +32,15 @@ config → mml-svg → jszip.min → mtef → math → doc → encode
 | WPS | 发布 `com.trolltech.anymime.text--rtf` 和私有 `io.github.equa.mtef5`（仍可读取旧版的 `local.formulabridge.mtef5`）。写入逻辑在 `Clipboard.writeEquation`，应用和命令行共用。WPS 再次复制公式时会附加自己的大幅预览图，RTF 可超过 8 MB（实测 8.5 MB，其中公式数据仅 7 KB），所以读取时由 `Clipboard.objectOnly` 只截取 `{\*\objdata …}` 交给页面。之前同时发布标准 RTF 时，WPS 曾优先粘贴空文本。修改类型组合前后都要在 WPS 实测。 |
 | Word | 发布系统 `.rtf` 和同一私有类型。 |
 
-`formulaPayload(source, quality='hd')` 一律输出高清抗锯齿预览，`vector` 只留给回归测试比较。整篇文档导出 `exportMathType` 也用 `vectorPreview(tree, mt, 12, true)`。应用内部互相复制会优先读私有 MTEF，所以应用内回读不能替代 WPS 往返测试。
+`formulaPayload` 和 `exportMathType` 接受 `hd` 或 `vector`。选择 Word 时默认使用矢量预览，WPS 默认使用高清预览。`copy`、`rtf` 和 `docx` 传 `--word` 时走矢量路径。应用内部互相复制会优先读私有 MTEF，所以应用内回读不能替代 WPS 往返测试。
 
 ### 3. 编解码与绘制
 
-- `texInput` 只对单公式输入做部分 LaTeX 归一化。文档编辑直接使用 `parseFormula`。引入语法时两处都要测。求和 `\sum_{i=1}^{n}{x_i}` 的最后一组是求和项，漏写分组可能改变上下标归属。
+- 单公式、文档编辑和命令行输入都经过 `texInput`。`cleanPastedTeX` 处理常见的 Markdown 转义，注意保留矩阵行分隔符。引入语法时两处都要测。求和 `\sum_{i=1}^{n}{x_i}` 的最后一组是求和项，漏写分组可能改变上下标归属。
 - 语法树用 `k` 区分节点。`row.a` 是子节点数组，`r.t/style` 表示文字和样式，`s`、`sum`、`prod` 使用 `x/l/h` 表示主体和上下标，`int` 另有 `op`（`int` `iint` `iiint` `oint`），`frac.x/y` 表示分子分母，`d.a/b` 表示左右定界符（单侧时另一侧为空串），`mat.rows` 是单元格二维数组（空单元格为 `null`）。`cases` 解析为左花括号包着一个 `mat`，`casesBlock` 据此识别并左对齐。增加结构时一起检查解析、MathML、OMML 双向转换、MTEF 双向转换和 `verifyMTEF` 的结构比较。
-- `verifyMTEF` 会合并冗余分组并忽略部分样式差异。结构通过后仍需检查字体和排版。`\mathcal{L}` 在 `preview` 中用原始大写字母和 `-tex-calligraphic`，直接替换成 Unicode ℒ 曾导致 MathJax 选择另一种花体。MTEF 的字符与字体映射另见 `encode.js`。
+- `verifyMTEF` 会合并冗余分组并忽略部分样式差异。结构通过后仍需检查字体和排版。`\mathcal{L}` 在 `preview` 中用原始大写字母和 `-tex-calligraphic`，直接替换成 Unicode ℒ 曾导致 MathJax 选择另一种花体。MTEF 的字符与字体映射另见 `encode.js`。`\boldsymbol` 与 `\bm` 使用粗斜体，`\mathbf` 使用粗体。动态字体表遵循 [MTEF 5](https://rtf2latex2e.sourceforge.net/MTEF5.html) 的 FONT_STYLE_DEF 记录。
 - `vectorPreview` 计算共享边界与基线。矢量模式将字形离散成 WMF 多边形。高清模式由 `smoothPreview` 双倍采样，再由 `stretchDIB` 把白底灰度位图装入 WMF，RTF 保留矢量后备。独立 PNG 在 WPS 另存时曾被降采样。渲染调整后请比较保存前后的小下标、斜线、基线及彩色背景。
-- 1.0 起删除了复用旧 WMF 的 `replaceDigit`，所有导出都重新绘制高清预览。保留 OLE 和 WMF 回读校验。遇到未知结构应保留原对象或提示错误，避免静默删掉公式或仅交付图片。
+- 1.0 起删除了复用旧 WMF 的 `replaceDigit`，导出时按所选模式重绘预览。保留 OLE 和 WMF 回读校验。遇到未知结构应保留原对象或提示错误，避免静默删掉公式或仅交付图片。
 
 ### 4. 文档和输入限制
 
@@ -98,7 +98,8 @@ config → mml-svg → jszip.min → mtef → math → doc → encode
 
 ```bash
 E=build/Equa.app/Contents/MacOS/Equa
-$E check '\frac{a}{b}' '\int x'          # 第二条应报错，退出码 1
+$E check '\frac{a}{b}' '\frac{1}'          # 第二条应报错，退出码 1
+python3 tests/compatibility.py
 printf '<p>Loss $\\alpha+\\beta$ and $5.</p>' > t.html && textutil -convert docx t.html -output t.docx
 $E docx t.docx -o t-mt.docx -f            # 应报告 LaTeX 1 处
 ```

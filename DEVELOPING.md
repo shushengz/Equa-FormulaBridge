@@ -41,7 +41,7 @@ PYTHON="$PWD/.venv-dmg/bin/python" ./package.sh    # 输出 dist/Equa-<版本>.d
 | [src/palette.js](src/palette.js) | 符号面板与 LaTeX 语法着色 |
 | [src/math.js](src/math.js) | LaTeX 解析、MathML 预览、OMML 互转 |
 | [src/encode.js](src/encode.js)、[src/mtef.js](src/mtef.js) | MTEF 5 编码与解码、OLE 复合文件 |
-| [src/wmf.js](src/wmf.js)、[src/clipboard.js](src/clipboard.js) | WMF 高清预览、RTF 对象 |
+| [src/wmf.js](src/wmf.js)、[src/clipboard.js](src/clipboard.js) | WMF 高清或矢量预览、RTF 对象 |
 | [src/doc.js](src/doc.js)、[src/roundtrip.js](src/roundtrip.js) | .docx 读取与 MathType / Word 公式回写 |
 | [src/cli.js](src/cli.js) | 命令行接口、正文 LaTeX 转公式 |
 | [skills/equa/SKILL.md](skills/equa/SKILL.md) | 给 AI 助手的使用说明，也会打进应用包 |
@@ -65,7 +65,7 @@ LaTeX
       ├─ preview → MathJax SVG 实时预览
       └─ formulaPayload
            ├─ encodeMTEF → verifyMTEF → OLE（Equation Native）
-           ├─ vectorPreview → WMF 高清预览
+           ├─ vectorPreview → WMF 高清或矢量预览
            └─ rtfEquation → 回读校验 → 系统剪贴板
 ```
 
@@ -78,7 +78,8 @@ LaTeX
 
   ```bash
   E=build/Equa.app/Contents/MacOS/Equa
-  $E check '\frac{a}{b}' '\int x'            # 第二条应报错，退出码 1
+  $E check '\frac{a}{b}' '\frac{1}'            # 第二条应报错，退出码 1
+python3 tests/compatibility.py
   printf '<p>Loss $\\alpha+\\beta$ and $5.</p>' > t.html
   textutil -convert docx t.html -output t.docx
   $E docx t.docx -o t-mt.docx -f              # 应报告 LaTeX 1 处
